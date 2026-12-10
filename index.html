@@ -254,6 +254,14 @@
       box-shadow: 0 0 6px rgba(16, 185, 129, 0.25);
     }
 
+    .otp-input {
+      text-align: center;
+      font-size: 22px;
+      letter-spacing: 6px;
+      font-weight: 700;
+      color: var(--glow-green);
+    }
+
     .row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -469,7 +477,7 @@
 </head>
 <body>
 
-  <!-- AUTHENTICATION & PASSWORD RESET OVERLAY -->
+  <!-- AUTHENTICATION, 2FA & PASSWORD RESET OVERLAY -->
   <div id="authOverlay">
     <div class="auth-card">
       <img src="https://lh3.googleusercontent.com/d/1yiZo2KPmls-Kt0FcGuzwV-lDr6_yNArv" class="auth-logo-img" alt="Omn1 Logo">
@@ -482,6 +490,7 @@
       <h2 id="authTitle" style="margin-bottom: 16px; font-size: 19px; color: #ffffff;">Log In to Omn1</h2>
       <div id="authAlert" class="alert"></div>
 
+      <!-- Step 1: Email & Password -->
       <div id="standardCredsContainer">
         <input type="hidden" id="authMode" value="login">
 
@@ -514,10 +523,23 @@
         </div>
       </div>
 
+      <!-- Step 2: Google Authenticator 2FA Prompt -->
+      <div id="mfaStepContainer" style="display: none;">
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+          Enter the 6-digit code from your Google Authenticator app:
+        </p>
+        <div class="form-group">
+          <label>Authenticator Code</label>
+          <input type="text" id="totpLoginInput" inputmode="numeric" maxlength="6" placeholder="123456" class="otp-input">
+        </div>
+        <button type="button" id="mfaVerifyBtn" class="btn" onclick="verifyMfaLogin()">Verify &amp; Log In</button>
+        <button type="button" class="btn btn-ghost" onclick="cancelMfaLogin()">Back to Login</button>
+      </div>
+
       <!-- Forgot Password Container -->
       <div id="forgotPwdContainer" style="display: none;">
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-          Enter your work email to receive a password reset link from Supabase.
+          Enter your work email to receive a password reset link.
         </p>
         <div class="form-group">
           <label>Work Email</label>
@@ -526,6 +548,33 @@
         <button type="button" id="sendResetCodeBtn" class="btn" onclick="handleSendResetEmail()">Send Reset Link</button>
         <button type="button" class="btn btn-ghost" onclick="toggleAuthMode('login')">Back to Login</button>
       </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE AUTHENTICATOR 2FA SETUP MODAL -->
+  <div id="totpModal" class="modal-backdrop" style="display: none;">
+    <div class="auth-card" style="max-width: 420px;">
+      <h2 style="font-size: 18px; color: #ffffff; margin-bottom: 8px;">Google Authenticator 2FA</h2>
+      <p id="totpModalDesc" style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+        Scan this QR code with Google Authenticator, then enter the 6-digit code to activate.
+      </p>
+      <div id="totpModalAlert" class="alert"></div>
+
+      <div id="totpEnrollArea">
+        <div style="background: #ffffff; padding: 10px; border-radius: 10px; display: inline-block; margin-bottom: 12px;">
+          <img id="totpQrImg" src="" alt="2FA QR Code" style="width: 170px; height: 170px; display: block;">
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px; word-break: break-all;">
+          Manual Key: <strong id="totpSecretText" style="color: var(--glow-green); letter-spacing: 1px;"></strong>
+        </div>
+        <div class="form-group">
+          <input type="text" id="totpSetupVerifyInput" inputmode="numeric" maxlength="6" placeholder="000000" class="otp-input">
+        </div>
+        <button type="button" id="confirmTotpBtn" class="btn" onclick="submitTotpVerification()">Verify &amp; Enable 2FA</button>
+      </div>
+
+      <button type="button" id="disableTotpBtn" class="btn btn-decline" style="margin-top: 8px; display: none;" onclick="handleDisableTotp()">Disable Authenticator 2FA</button>
+      <button type="button" class="btn btn-ghost" onclick="closeTotpModal()">Close</button>
     </div>
   </div>
 
@@ -540,6 +589,7 @@
       <a id="nav-createRequestTab" onclick="switchTab('createRequestTab')">Create Request</a>
       <a id="nav-myRequestsTab" onclick="switchTab('myRequestsTab')">My Requests</a>
       <a id="navAdminTab" style="display:none;" onclick="switchTab('adminTab')">Admin Panel</a>
+      <a onclick="openTotpModal()" style="color: var(--glow-green);">2FA Security</a>
       <a onclick="logout()" style="color:var(--status-declined);">Log Out</a>
     </div>
   </div>
@@ -799,16 +849,21 @@
 
   <script>
     // ========================================================
-   
+    // SUPABASE CONFIGURATION — PASTE YOUR KEYS HERE
     // ========================================================
-      const SUPABASE_URL = 'https://kzxdmmovswohxnsorsdi.supabase.co';
+    const SUPABASE_URL = 'https://kzxdmmovswohxnsorsdi.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83';
   const supabaseClient = window.supabase.createClient('https://kzxdmmovswohxnsorsdi.supabase.co','sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83' );
+
 
     let currentUserEmail = "";
     let currentUserName = "";
     let isApproverUser = false;
-    let currentBalances = { "Annual Leave": 15, "Sick Leave": 10, "Family Responsibility": 20 };
+    let currentBalances = { "Annual Leave": 15, "Sick Leave": 10, "Family Responsibility": 3 };
+
+    let pendingMfaFactorId = "";
+    let pendingMfaEmail = "";
+    let activeTotpFactorId = "";
 
     function escapeHtml(str) {
       return String(str || "")
@@ -820,14 +875,38 @@
     }
 
     // ========================================================
-    // AUTO-RESTORE SESSION ON PAGE LOAD
+    // AUTO-RESTORE SESSION & CHECK 2FA LEVEL ON LOAD
     // ========================================================
     window.addEventListener("DOMContentLoaded", async () => {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session && session.user) {
-        await completeLogin(session.user.email);
+        const needsMfa = await checkAndPromptMfa(session.user.email);
+        if (!needsMfa) {
+          await completeLogin(session.user.email);
+        }
       }
     });
+
+    async function checkAndPromptMfa(email) {
+      const { data: aal } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        const { data: factors } = await supabaseClient.auth.mfa.listFactors();
+        const verifiedTotp = factors?.totp?.find(f => f.status === "verified");
+        if (verifiedTotp) {
+          pendingMfaFactorId = verifiedTotp.id;
+          pendingMfaEmail = email;
+          document.getElementById("authTabsHeader").style.display = "none";
+          document.getElementById("standardCredsContainer").style.display = "none";
+          document.getElementById("forgotPwdContainer").style.display = "none";
+          document.getElementById("mfaStepContainer").style.display = "block";
+          document.getElementById("authTitle").innerText = "Two-Step Verification";
+          document.getElementById("totpLoginInput").value = "";
+          document.getElementById("totpLoginInput").focus();
+          return true;
+        }
+      }
+      return false;
+    }
 
     async function completeLogin(email) {
       currentUserEmail = email.trim().toLowerCase();
@@ -847,7 +926,7 @@
         currentBalances = {
           "Annual Leave": Number(profile["Annual Balance"] ?? 15),
           "Sick Leave": Number(profile["Sick Balance"] ?? 10),
-          "Family Responsibility": Number(profile["Family Balance"] ?? 20)
+          "Family Responsibility": Number(profile["Family Balance"] ?? 3)
         };
       }
 
@@ -861,7 +940,7 @@
     }
 
     // ========================================================
-    // AUTHENTICATION (LOGIN, SIGN UP, PASSWORD RESET)
+    // AUTHENTICATION (LOGIN, SIGN UP, PASSWORD RESET, 2FA)
     // ========================================================
     function setAuthAlert(msg, isError = false) {
       const alertBox = document.getElementById("authAlert");
@@ -872,6 +951,7 @@
 
     function toggleAuthMode(mode) {
       setAuthAlert("");
+      document.getElementById("mfaStepContainer").style.display = "none";
       document.getElementById("forgotPwdContainer").style.display = "none";
       document.getElementById("standardCredsContainer").style.display = "block";
       document.getElementById("authTabsHeader").style.display = "flex";
@@ -901,6 +981,7 @@
       setAuthAlert("");
       document.getElementById("authTabsHeader").style.display = "none";
       document.getElementById("standardCredsContainer").style.display = "none";
+      document.getElementById("mfaStepContainer").style.display = "none";
       document.getElementById("forgotPwdContainer").style.display = "block";
       document.getElementById("authTitle").innerText = "Reset Password";
       document.getElementById("resetEmailInput").value = document.getElementById("authEmail").value.trim();
@@ -939,7 +1020,7 @@
       setAuthAlert("");
 
       if (mode === "register") {
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        const { error } = await supabaseClient.auth.signUp({ email, password });
         if (error) {
           btn.disabled = false;
           btn.innerText = "Register Account";
@@ -977,8 +1058,61 @@
           setAuthAlert(error.message, true);
           return;
         }
-        await completeLogin(data.user.email);
+
+        const needsMfa = await checkAndPromptMfa(data.user.email);
+        if (!needsMfa) {
+          await completeLogin(data.user.email);
+        }
       }
+    }
+
+    async function verifyMfaLogin() {
+      const code = document.getElementById("totpLoginInput").value.trim();
+      const btn = document.getElementById("mfaVerifyBtn");
+
+      if (!code || code.length !== 6) {
+        setAuthAlert("Enter the 6-digit code from Google Authenticator.", true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Verifying...";
+      setAuthAlert("");
+
+      const { data: challenge, error: chalErr } = await supabaseClient.auth.mfa.challenge({
+        factorId: pendingMfaFactorId
+      });
+      if (chalErr) {
+        btn.disabled = false;
+        btn.innerText = "Verify & Log In";
+        setAuthAlert(chalErr.message, true);
+        return;
+      }
+
+      const { error: verErr } = await supabaseClient.auth.mfa.verify({
+        factorId: pendingMfaFactorId,
+        challengeId: challenge.id,
+        code
+      });
+
+      btn.disabled = false;
+      btn.innerText = "Verify & Log In";
+
+      if (verErr) {
+        setAuthAlert("Invalid code. Please try again.", true);
+        return;
+      }
+
+      document.getElementById("mfaStepContainer").style.display = "none";
+      await completeLogin(pendingMfaEmail);
+    }
+
+    async function cancelMfaLogin() {
+      await supabaseClient.auth.signOut();
+      pendingMfaFactorId = "";
+      pendingMfaEmail = "";
+      document.getElementById("mfaStepContainer").style.display = "none";
+      toggleAuthMode("login");
     }
 
     async function logout() {
@@ -986,13 +1120,137 @@
       currentUserEmail = "";
       currentUserName = "";
       isApproverUser = false;
+      pendingMfaFactorId = "";
+      pendingMfaEmail = "";
       document.getElementById("authOverlay").style.display = "flex";
       document.getElementById("authPassword").value = "";
       toggleAuthMode("login");
     }
 
     // ========================================================
-    // NAVIGATION & WORKING-DAY CALCULATOR (WEEKENDS + SA HOLIDAYS)
+    // GOOGLE AUTHENTICATOR 2FA SETUP MODAL
+    // ========================================================
+    async function openTotpModal() {
+      const modal = document.getElementById("totpModal");
+      const alertBox = document.getElementById("totpModalAlert");
+      const enrollArea = document.getElementById("totpEnrollArea");
+      const disableBtn = document.getElementById("disableTotpBtn");
+      const desc = document.getElementById("totpModalDesc");
+
+      alertBox.style.display = "none";
+      document.getElementById("totpSetupVerifyInput").value = "";
+      modal.style.display = "flex";
+
+      const { data: factors, error } = await supabaseClient.auth.mfa.listFactors();
+      if (error) {
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = error.message;
+        alertBox.style.display = "block";
+        return;
+      }
+
+      const verified = factors?.totp?.find(f => f.status === "verified");
+      if (verified) {
+        activeTotpFactorId = verified.id;
+        enrollArea.style.display = "none";
+        disableBtn.style.display = "inline-flex";
+        desc.innerText = "Google Authenticator 2FA is currently ACTIVE on your account.";
+        return;
+      }
+
+      const unverified = factors?.totp?.find(f => f.status === "unverified");
+      if (unverified) {
+        await supabaseClient.auth.mfa.unenroll({ factorId: unverified.id });
+      }
+
+      const { data: enrollData, error: enrollErr } = await supabaseClient.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "Omn1 Google Authenticator"
+      });
+
+      if (enrollErr) {
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = enrollErr.message;
+        alertBox.style.display = "block";
+        return;
+      }
+
+      activeTotpFactorId = enrollData.id;
+      desc.innerText = "Scan this QR code with Google Authenticator, then enter the 6-digit code to activate.";
+      document.getElementById("totpQrImg").src = enrollData.totp.qr_code;
+      document.getElementById("totpSecretText").innerText = enrollData.totp.secret;
+      enrollArea.style.display = "block";
+      disableBtn.style.display = "none";
+    }
+
+    function closeTotpModal() {
+      document.getElementById("totpModal").style.display = "none";
+    }
+
+    async function submitTotpVerification() {
+      const code = document.getElementById("totpSetupVerifyInput").value.trim();
+      const btn = document.getElementById("confirmTotpBtn");
+      const alertBox = document.getElementById("totpModalAlert");
+
+      if (!code || code.length !== 6) {
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = "Enter the 6-digit code shown in Google Authenticator.";
+        alertBox.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Verifying...";
+
+      const { data: challenge, error: chalErr } = await supabaseClient.auth.mfa.challenge({
+        factorId: activeTotpFactorId
+      });
+      if (chalErr) {
+        btn.disabled = false;
+        btn.innerText = "Verify & Enable 2FA";
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = chalErr.message;
+        alertBox.style.display = "block";
+        return;
+      }
+
+      const { error: verErr } = await supabaseClient.auth.mfa.verify({
+        factorId: activeTotpFactorId,
+        challengeId: challenge.id,
+        code
+      });
+
+      btn.disabled = false;
+      btn.innerText = "Verify & Enable 2FA";
+
+      if (verErr) {
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = "Invalid code. Check your phone clock and try again.";
+        alertBox.style.display = "block";
+        return;
+      }
+
+      alertBox.className = "alert";
+      alertBox.innerText = "Google Authenticator 2FA is now enabled!";
+      alertBox.style.display = "block";
+      document.getElementById("totpEnrollArea").style.display = "none";
+      document.getElementById("disableTotpBtn").style.display = "inline-flex";
+    }
+
+    async function handleDisableTotp() {
+      if (!confirm("Disable Google Authenticator 2FA on your account?")) return;
+      const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: activeTotpFactorId });
+      if (error) {
+        alert("Could not disable 2FA: " + error.message);
+      } else {
+        activeTotpFactorId = "";
+        alert("Google Authenticator 2FA has been disabled.");
+        closeTotpModal();
+      }
+    }
+
+    // ========================================================
+    // NAVIGATION & WORKING-DAY CALCULATOR
     // ========================================================
     function switchTab(tabId) {
       document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
@@ -1089,7 +1347,6 @@
       const requestId = "LR-" + Date.now();
       let docNotePath = "N/A";
 
-      // Upload doctor's note to private Supabase Storage bucket if selected
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         const file = fileInput.files[0];
         const storagePath = `${currentUserEmail}/${requestId}_${file.name}`;
@@ -1417,7 +1674,6 @@
         return;
       }
 
-      // Deduct balance from System_Auth when approved
       if (newStatus === "APPROVED") {
         const colMap = {
           "Annual Leave": "Annual Balance",
@@ -1445,6 +1701,9 @@
       loadAdminRequests();
       loadSystemUsers();
     }
+  </script>
+</body>
+</html>
   </script>
 </body>
 </html>
