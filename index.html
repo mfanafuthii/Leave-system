@@ -803,12 +803,12 @@
     // ========================================================
       const SUPABASE_URL = 'https://kzxdmmovswohxnsorsdi.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83';
-  const supabaseClient = window.supabase.createClient(https://kzxdmmovswohxnsorsdi.supabase.co,sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83 );
+  const supabaseClient = window.supabase.createClient('https://kzxdmmovswohxnsorsdi.supabase.co','sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83' );
 
     let currentUserEmail = "";
     let currentUserName = "";
     let isApproverUser = false;
-    let currentBalances = { "Annual Leave": 15, "Sick Leave": 10, "Family Responsibility": 3 };
+    let currentBalances = { "Annual Leave": 15, "Sick Leave": 10, "Family Responsibility": 20 };
 
     function escapeHtml(str) {
       return String(str || "")
@@ -847,7 +847,7 @@
         currentBalances = {
           "Annual Leave": Number(profile["Annual Balance"] ?? 15),
           "Sick Leave": Number(profile["Sick Balance"] ?? 10),
-          "Family Responsibility": Number(profile["Family Balance"] ?? 3)
+          "Family Responsibility": Number(profile["Family Balance"] ?? 20)
         };
       }
 
