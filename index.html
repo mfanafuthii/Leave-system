@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base target="_top">
   <meta charset="utf-8">
+  <title>Omn1 — Leave Application Portal</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-dark: #040d0a;
@@ -53,7 +54,7 @@
     }
 
     #authOverlay, .modal-backdrop {
-      position: absolute;
+      position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -253,14 +254,6 @@
       box-shadow: 0 0 6px rgba(16, 185, 129, 0.25);
     }
 
-    .otp-input {
-      text-align: center;
-      font-size: 22px;
-      letter-spacing: 6px;
-      font-weight: 700;
-      color: var(--glow-green);
-    }
-
     .row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -337,12 +330,9 @@
     .btn-approve { background: var(--glow-green); color: #000; }
     .btn-promote { background: rgba(16, 185, 129, 0.2); color: var(--glow-green); border: 1px solid var(--glow-green); }
     .btn-promote:hover { background: var(--glow-green); color: #000; }
-    .btn-reset { background: rgba(245, 158, 11, 0.2); color: var(--status-pending); border: 1px solid var(--status-pending); }
-    .btn-reset:hover { background: var(--status-pending); color: #000; }
     .btn-decline, .btn-delete { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid var(--status-declined); }
     .btn-decline:hover, .btn-delete:hover { background: var(--status-declined); color: #fff; }
 
-    /* LEAVE BALANCES & DASHBOARD CARDS */
     .balance-strip {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -358,22 +348,9 @@
       flex-direction: column;
       gap: 4px;
     }
-    .balance-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .balance-num {
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--glow-green);
-    }
-    .balance-unit {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
+    .balance-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 600; }
+    .balance-num { font-size: 28px; font-weight: 700; color: var(--glow-green); }
+    .balance-unit { font-size: 11px; color: var(--text-muted); }
 
     .metrics-grid {
       display: grid;
@@ -391,26 +368,10 @@
       gap: 6px;
       transition: transform 0.2s, box-shadow 0.2s;
     }
-    .metric-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    }
-    .metric-title {
-      font-size: 12px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      font-weight: 600;
-    }
-    .metric-value {
-      font-size: 26px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .metric-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
+    .metric-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+    .metric-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .metric-value { font-size: 26px; font-weight: 700; color: #ffffff; }
+    .metric-sub { font-size: 11px; color: var(--text-muted); }
 
     .diagram-panel-grid {
       display: grid;
@@ -486,33 +447,12 @@
       border-top: 1px solid var(--border-color);
     }
 
-    /* Stack logo above links cleanly when embedded in narrower containers */
     @media (max-width: 780px) {
-      .navbar {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 10px 14px;
-        gap: 10px;
-      }
-      .brand-container {
-        justify-content: center;
-      }
-      .nav-links {
-        justify-content: space-between;
-        width: 100%;
-        border-top: 1px solid var(--border-color);
-        padding-top: 8px;
-        gap: 8px;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .nav-links::-webkit-scrollbar {
-        display: none;
-      }
-      .nav-links a {
-        font-size: 12px;
-        padding: 6px 2px;
-      }
+      .navbar { flex-direction: column; align-items: stretch; padding: 10px 14px; gap: 10px; }
+      .brand-container { justify-content: center; }
+      .nav-links { justify-content: space-between; width: 100%; border-top: 1px solid var(--border-color); padding-top: 8px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { font-size: 12px; padding: 6px 2px; }
     }
 
     @media (max-width: 600px) {
@@ -529,7 +469,7 @@
 </head>
 <body>
 
-  <!-- AUTHENTICATION, MFA & PASSWORD RESET OVERLAY -->
+  <!-- AUTHENTICATION & PASSWORD RESET OVERLAY -->
   <div id="authOverlay">
     <div class="auth-card">
       <img src="https://lh3.googleusercontent.com/d/1yiZo2KPmls-Kt0FcGuzwV-lDr6_yNArv" class="auth-logo-img" alt="Omn1 Logo">
@@ -542,10 +482,9 @@
       <h2 id="authTitle" style="margin-bottom: 16px; font-size: 19px; color: #ffffff;">Log In to Omn1</h2>
       <div id="authAlert" class="alert"></div>
 
-      <!-- Step 1: Login / Register Credentials -->
       <div id="standardCredsContainer">
         <input type="hidden" id="authMode" value="login">
-        
+
         <div id="registerExtraFields" style="display: none;">
           <div class="form-group">
             <label>Full Name</label>
@@ -568,96 +507,25 @@
           <label>Password</label>
           <input type="password" id="authPassword" placeholder="••••••••" required>
         </div>
-        <button type="button" id="authSubmitBtn" class="btn" onclick="handleAuthSubmit()">Send Verification Code</button>
-        
+        <button type="button" id="authSubmitBtn" class="btn" onclick="handleAuthSubmit()">Log In</button>
+
         <div id="forgotPwdTrigger" style="margin-top: 14px;">
           <a href="javascript:void(0)" onclick="openForgotPassword()" style="color: var(--text-muted); font-size: 12px; text-decoration: underline;">Forgot Password?</a>
         </div>
       </div>
 
-      <!-- Step 2: MFA Verification (Email OTP + Optional TOTP) -->
-      <div id="mfaStepContainer" style="display: none;">
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-          Enter the 6-digit code sent to <strong id="mfaTargetEmail" style="color:var(--glow-green);"></strong>:
-        </p>
-        <div class="form-group">
-          <label>Email Verification Code</label>
-          <input type="text" id="emailOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" class="otp-input">
-        </div>
-        <div class="form-group" id="totpLoginFieldGroup" style="display: none;">
-          <label>Google Authenticator Code</label>
-          <input type="text" id="totpCodeInput" inputmode="numeric" maxlength="6" placeholder="654321" class="otp-input">
-        </div>
-        <button type="button" id="mfaVerifyBtn" class="btn" onclick="verifyMfaSubmission()">Confirm &amp; Log In</button>
-        <button type="button" class="btn btn-ghost" onclick="cancelMfa()">Back to Login</button>
-      </div>
-
       <!-- Forgot Password Container -->
       <div id="forgotPwdContainer" style="display: none;">
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-          Enter your work email to receive a 6-digit password reset code.
+          Enter your work email to receive a password reset link from Supabase.
         </p>
         <div class="form-group">
           <label>Work Email</label>
           <input type="email" id="resetEmailInput" placeholder="name@omn1.com">
         </div>
-        <button type="button" id="sendResetCodeBtn" class="btn" onclick="handleSendResetCode()">Send Reset Code</button>
-
-        <div id="resetConfirmFields" style="display: none; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
-          <div class="form-group">
-            <label>6-Digit Reset Code</label>
-            <input type="text" id="resetOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" class="otp-input">
-          </div>
-          <div class="form-group">
-            <label>New Password (min 6 chars)</label>
-            <input type="password" id="resetNewPwdInput" placeholder="••••••••">
-          </div>
-          <button type="button" id="confirmResetBtn" class="btn" onclick="handleConfirmPasswordReset()">Update Password</button>
-        </div>
-
+        <button type="button" id="sendResetCodeBtn" class="btn" onclick="handleSendResetEmail()">Send Reset Link</button>
         <button type="button" class="btn btn-ghost" onclick="toggleAuthMode('login')">Back to Login</button>
       </div>
-
-    </div>
-  </div>
-
-  <!-- 2FA GOOGLE AUTHENTICATOR SETUP MODAL -->
-  <div id="totpModal" class="modal-backdrop" style="display: none;">
-    <div class="auth-card" style="max-width: 420px;">
-      <h2 style="font-size: 18px; color: #ffffff; margin-bottom: 8px;">Google Authenticator 2FA</h2>
-      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
-        Scan this QR code with Google Authenticator or Authy, then enter the 6-digit code to activate.
-      </p>
-      <div id="totpModalAlert" class="alert"></div>
-      <div id="totpQrWrapper" style="background: #ffffff; padding: 10px; border-radius: 10px; display: inline-block; margin-bottom: 12px;">
-        <img id="totpQrImg" src="" alt="2FA QR Code" style="width: 170px; height: 170px; display: block;">
-      </div>
-      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px;">
-        Manual Key: <strong id="totpSecretText" style="color: var(--glow-green); letter-spacing: 1px;"></strong>
-      </div>
-      <div class="form-group">
-        <input type="text" id="totpSetupVerifyInput" inputmode="numeric" maxlength="6" placeholder="000000" class="otp-input">
-      </div>
-      <button type="button" id="confirmTotpBtn" class="btn" onclick="submitTotpVerification()">Verify &amp; Enable 2FA</button>
-      <button type="button" id="disableTotpBtn" class="btn btn-decline" style="margin-top: 8px; display: none;" onclick="handleDisableTotp()">Disable Authenticator 2FA</button>
-      <button type="button" class="btn btn-ghost" onclick="closeTotpModal()">Close</button>
-    </div>
-  </div>
-
-  <!-- ADMIN RESET USER PASSWORD MODAL -->
-  <div id="adminResetModal" class="modal-backdrop" style="display: none;">
-    <div class="auth-card" style="max-width: 400px;">
-      <h2 style="font-size: 18px; color: #ffffff; margin-bottom: 8px;">Reset User Password</h2>
-      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
-        Set a new temporary password for <strong id="adminResetTargetEmail" style="color: var(--glow-green);"></strong>:
-      </p>
-      <div id="adminResetAlert" class="alert"></div>
-      <div class="form-group">
-        <label>New Temporary Password (min 6 chars)</label>
-        <input type="text" id="adminResetNewPwd" value="Omn1@2026" placeholder="Omn1@2026">
-      </div>
-      <button type="button" id="adminResetSubmitBtn" class="btn" onclick="submitAdminResetPwd()">Confirm Password Reset</button>
-      <button type="button" class="btn btn-ghost" onclick="closeAdminResetModal()">Cancel</button>
     </div>
   </div>
 
@@ -672,7 +540,6 @@
       <a id="nav-createRequestTab" onclick="switchTab('createRequestTab')">Create Request</a>
       <a id="nav-myRequestsTab" onclick="switchTab('myRequestsTab')">My Requests</a>
       <a id="navAdminTab" style="display:none;" onclick="switchTab('adminTab')">Admin Panel</a>
-      <a onclick="openTotpModal()" style="color: var(--glow-green);">2FA Security</a>
       <a onclick="logout()" style="color:var(--status-declined);">Log Out</a>
     </div>
   </div>
@@ -686,7 +553,6 @@
       </div>
       <div class="form-body">
 
-        <!-- Personal Leave Balances -->
         <div class="balance-strip">
           <div class="balance-pill">
             <span class="balance-label">Annual Leave Remaining</span>
@@ -704,7 +570,7 @@
             <span class="balance-unit">working days</span>
           </div>
         </div>
-        
+
         <div id="dashScopeControl" style="display:none; margin-bottom: 16px; text-align: right;">
           <label style="display:inline-block; font-size:12px; margin-right:8px; color:var(--text-muted);">View Analytics For:</label>
           <select id="dashScopeSelect" style="width:auto; display:inline-block; padding:6px 10px;" onchange="loadDashboardAnalytics()">
@@ -742,33 +608,22 @@
               <span>Status Ratio Diagram</span>
               <span style="font-size:11px; color:var(--text-muted);">Distribution</span>
             </div>
-            
             <div class="segmented-bar">
               <div id="barPending" class="seg-part seg-pending" style="width: 0%;"></div>
               <div id="barApproved" class="seg-part seg-approved" style="width: 0%;"></div>
               <div id="barDeclined" class="seg-part seg-declined" style="width: 0%;"></div>
             </div>
-
             <div class="diagram-legend">
               <div class="legend-row">
-                <div class="legend-indicator">
-                  <span class="legend-dot" style="background:var(--status-pending);"></span>
-                  <span>Pending Action</span>
-                </div>
+                <div class="legend-indicator"><span class="legend-dot" style="background:var(--status-pending);"></span><span>Pending Action</span></div>
                 <strong id="labelPendingPct">0 (0%)</strong>
               </div>
               <div class="legend-row">
-                <div class="legend-indicator">
-                  <span class="legend-dot" style="background:var(--glow-green);"></span>
-                  <span>Approved</span>
-                </div>
+                <div class="legend-indicator"><span class="legend-dot" style="background:var(--glow-green);"></span><span>Approved</span></div>
                 <strong id="labelApprovedPct" style="color: var(--glow-green);">0 (0%)</strong>
               </div>
               <div class="legend-row">
-                <div class="legend-indicator">
-                  <span class="legend-dot" style="background:var(--status-declined);"></span>
-                  <span>Declined</span>
-                </div>
+                <div class="legend-indicator"><span class="legend-dot" style="background:var(--status-declined);"></span><span>Declined</span></div>
                 <strong id="labelDeclinedPct">0 (0%)</strong>
               </div>
             </div>
@@ -810,7 +665,6 @@
       <div class="form-body">
         <div id="alertBox" class="alert"></div>
         <form id="leaveForm" onsubmit="event.preventDefault(); handleSubmit(this);">
-          <input type="hidden" id="formSessionToken" name="sessionToken">
           <div class="form-group">
             <label for="formName">Employee Name</label>
             <input type="text" id="formName" name="name" required placeholder="Full Name">
@@ -841,7 +695,7 @@
           <div id="businessDayPreview" class="day-preview-banner" style="display:none;"></div>
           <div class="form-group">
             <label for="reason">Reason for Leave</label>
-            <textarea name="reason" rows="3" required placeholder="Reason for Leave..."></textarea>
+            <textarea name="reason" id="reason" rows="3" required placeholder="Reason for Leave..."></textarea>
           </div>
           <div class="form-group" id="doc_upload_group" style="display: none;">
             <label for="doc_note">Doctor's Note (Restricted to HR &amp; Approvers only)</label>
@@ -887,49 +741,10 @@
 
   <!-- 4. ADMIN PANEL TAB -->
   <div id="adminTab" class="tab-content">
-    
-    <!-- Add User -->
-    <div class="container">
-      <div class="header" style="padding: 20px;">
-        <h1 style="font-size: 18px;">Manage Team Access &amp; Roles</h1>
-        <p>ADD WORKERS OR PROMOTE SENIORS</p>
-      </div>
-      <div class="form-body">
-        <div id="addUserAlert" class="alert"></div>
-        <form id="addUserForm" onsubmit="event.preventDefault(); handleAddUser(this);">
-          <div class="row">
-            <div class="form-group">
-              <label>Full Name</label>
-              <input type="text" name="newUserFullName" required placeholder="Employee Name">
-            </div>
-            <div class="form-group">
-              <label>Work Email</label>
-              <input type="email" name="newUserEmail" required placeholder="name@omn1.com">
-            </div>
-          </div>
-          <div class="row">
-            <div class="form-group">
-              <label>System Role</label>
-              <select name="newUserRole" required>
-                <option value="Worker">Normal Worker / Employee</option>
-                <option value="Senior">Senior / Approver</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Initial Password</label>
-              <input type="text" name="newUserPassword" placeholder="Default: Omn1@2026" value="Omn1@2026" required>
-            </div>
-          </div>
-          <button type="submit" id="addUserBtn" class="btn">Add User / Request Senior Role</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- User Management Table -->
     <div class="container">
       <div class="header" style="padding: 20px;">
         <h1 style="font-size: 18px;">Registered Team Members</h1>
-        <p>PROMOTE, RESET PASSWORDS, OR REMOVE USERS</p>
+        <p>PROMOTE OR REMOVE USERS</p>
       </div>
       <div class="form-body">
         <div class="table-container">
@@ -952,7 +767,6 @@
       <div class="footer-brand">&copy; 2026 Omn1 Technologies · Internal HR Web Portal</div>
     </div>
 
-    <!-- Leave Requests Control Panel -->
     <div class="container">
       <div class="header" style="padding: 20px;">
         <h1 style="font-size: 18px;">Leave Approvals</h1>
@@ -981,24 +795,21 @@
       </div>
       <div class="footer-brand">&copy; 2026 Omn1 Technologies · Internal HR Web Portal</div>
     </div>
-
   </div>
 
   <script>
+    // ========================================================
+   
+    // ========================================================
+      const SUPABASE_URL = 'https://kzxdmmovswohxnsorsdi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83';
+  const supabaseClient = window.supabase.createClient(https://kzxdmmovswohxnsorsdi.supabase.co,sb_publishable_mo2dNq2pHIbHMFBVx4O91Q_1WpVZx83 );
+
     let currentUserEmail = "";
     let currentUserName = "";
-    let currentSessionToken = "";
     let isApproverUser = false;
-    let userHasTotp = false;
+    let currentBalances = { "Annual Leave": 15, "Sick Leave": 10, "Family Responsibility": 3 };
 
-    let pendingMfaEmail = "";
-    let pendingMfaRole = "Worker";
-    let pendingHasTotp = false;
-    let pendingAdminResetEmail = "";
-
-    // ========================================================
-    // XSS SANITIZATION HELPER
-    // ========================================================
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -1009,48 +820,48 @@
     }
 
     // ========================================================
-    // 5-MINUTE ROLLING IDLE TIMEOUT & SESSION ERROR HANDLER
+    // AUTO-RESTORE SESSION ON PAGE LOAD
     // ========================================================
-    let idleTimer = null;
-    const IDLE_LIMIT = 5 * 60 * 1000;
-
-    function startSessionTimer() {
-      resetSessionTimer();
-      ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
-        window.addEventListener(evt, resetSessionTimer);
-      });
-    }
-
-    function resetSessionTimer() {
-      if (!currentUserEmail) return;
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(handleIdleTimeout, IDLE_LIMIT);
-    }
-
-    function stopSessionTimer() {
-      clearTimeout(idleTimer);
-      ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
-        window.removeEventListener(evt, resetSessionTimer);
-      });
-    }
-
-    function handleIdleTimeout() {
-      alert("Session Expired: You have been logged out due to 5 minutes of inactivity.");
-      logout();
-    }
-
-    function handleRpcError(err, fallbackCallback) {
-      const msg = String(err && err.message ? err.message : err);
-      if (msg.indexOf("SESSION_EXPIRED") !== -1) {
-        alert("Your session has expired. Please log in again.");
-        logout();
-        return;
+    window.addEventListener("DOMContentLoaded", async () => {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        await completeLogin(session.user.email);
       }
-      if (fallbackCallback) fallbackCallback(msg);
+    });
+
+    async function completeLogin(email) {
+      currentUserEmail = email.trim().toLowerCase();
+
+      const { data: profile } = await supabaseClient
+        .from("System_Auth")
+        .select("*")
+        .ilike("Email", currentUserEmail)
+        .maybeSingle();
+
+      currentUserName = profile ? (profile["Full Name"] || currentUserEmail.split("@")[0]) : currentUserEmail.split("@")[0];
+      const role = profile ? String(profile["Role"] || "Worker") : "Worker";
+      const status = profile ? String(profile["Status"] || "Active").toUpperCase() : "ACTIVE";
+      isApproverUser = (role === "Senior" || role === "Admin") && status === "ACTIVE";
+
+      if (profile) {
+        currentBalances = {
+          "Annual Leave": Number(profile["Annual Balance"] ?? 15),
+          "Sick Leave": Number(profile["Sick Balance"] ?? 10),
+          "Family Responsibility": Number(profile["Family Balance"] ?? 3)
+        };
+      }
+
+      document.getElementById("authOverlay").style.display = "none";
+      document.getElementById("formEmail").value = currentUserEmail;
+      document.getElementById("formName").value = currentUserName;
+      document.getElementById("navAdminTab").style.display = isApproverUser ? "inline-block" : "none";
+      document.getElementById("dashScopeControl").style.display = isApproverUser ? "block" : "none";
+
+      switchTab("dashboardTab");
     }
 
     // ========================================================
-    // AUTHENTICATION, MFA & FORGOT PASSWORD FLOWS
+    // AUTHENTICATION (LOGIN, SIGN UP, PASSWORD RESET)
     // ========================================================
     function setAuthAlert(msg, isError = false) {
       const alertBox = document.getElementById("authAlert");
@@ -1061,36 +872,28 @@
 
     function toggleAuthMode(mode) {
       setAuthAlert("");
-      document.getElementById("mfaStepContainer").style.display = "none";
       document.getElementById("forgotPwdContainer").style.display = "none";
       document.getElementById("standardCredsContainer").style.display = "block";
       document.getElementById("authTabsHeader").style.display = "flex";
-
       const authBtn = document.getElementById("authSubmitBtn");
-      const sendResetBtn = document.getElementById("sendResetCodeBtn");
-      const confirmResetBtn = document.getElementById("confirmResetBtn");
       authBtn.disabled = false;
-      sendResetBtn.disabled = false;
-      sendResetBtn.innerText = "Send Reset Code";
-      confirmResetBtn.disabled = false;
-      confirmResetBtn.innerText = "Update Password";
 
-      if (mode === 'login') {
-        document.getElementById('authTitle').innerText = "Log In to Omn1";
-        authBtn.innerText = "Send Verification Code";
-        document.getElementById('tabLogin').classList.add('active');
-        document.getElementById('tabRegister').classList.remove('active');
-        document.getElementById('registerExtraFields').style.display = "none";
-        document.getElementById('forgotPwdTrigger').style.display = "block";
-        document.getElementById('authMode').value = "login";
+      if (mode === "login") {
+        document.getElementById("authTitle").innerText = "Log In to Omn1";
+        authBtn.innerText = "Log In";
+        document.getElementById("tabLogin").classList.add("active");
+        document.getElementById("tabRegister").classList.remove("active");
+        document.getElementById("registerExtraFields").style.display = "none";
+        document.getElementById("forgotPwdTrigger").style.display = "block";
+        document.getElementById("authMode").value = "login";
       } else {
-        document.getElementById('authTitle').innerText = "Create Account";
+        document.getElementById("authTitle").innerText = "Create Account";
         authBtn.innerText = "Register Account";
-        document.getElementById('tabRegister').classList.add('active');
-        document.getElementById('tabLogin').classList.remove('active');
-        document.getElementById('registerExtraFields').style.display = "block";
-        document.getElementById('forgotPwdTrigger').style.display = "none";
-        document.getElementById('authMode').value = "register";
+        document.getElementById("tabRegister").classList.add("active");
+        document.getElementById("tabLogin").classList.remove("active");
+        document.getElementById("registerExtraFields").style.display = "block";
+        document.getElementById("forgotPwdTrigger").style.display = "none";
+        document.getElementById("authMode").value = "register";
       }
     }
 
@@ -1098,346 +901,111 @@
       setAuthAlert("");
       document.getElementById("authTabsHeader").style.display = "none";
       document.getElementById("standardCredsContainer").style.display = "none";
-      document.getElementById("mfaStepContainer").style.display = "none";
       document.getElementById("forgotPwdContainer").style.display = "block";
-      document.getElementById("resetConfirmFields").style.display = "none";
-
-      const sendBtn = document.getElementById("sendResetCodeBtn");
-      const confirmBtn = document.getElementById("confirmResetBtn");
-      sendBtn.disabled = false;
-      sendBtn.innerText = "Send Reset Code";
-      confirmBtn.disabled = false;
-      confirmBtn.innerText = "Update Password";
-
-      document.getElementById("resetOtpInput").value = "";
-      document.getElementById("resetNewPwdInput").value = "";
       document.getElementById("authTitle").innerText = "Reset Password";
       document.getElementById("resetEmailInput").value = document.getElementById("authEmail").value.trim();
     }
 
-    function handleSendResetCode() {
+    async function handleSendResetEmail() {
       const email = document.getElementById("resetEmailInput").value.trim().toLowerCase();
       const btn = document.getElementById("sendResetCodeBtn");
-      if (!email) {
-        setAuthAlert("Please enter your work email address.", true);
-        return;
-      }
-
-      if (typeof google === "undefined" || !google.script || !google.script.run || typeof google.script.run.requestPasswordReset !== "function") {
-        setAuthAlert("Backend out of sync: Ensure Code.gs is updated and published as a New Version under Deploy > Manage deployments.", true);
-        return;
-      }
+      if (!email) { setAuthAlert("Please enter your work email.", true); return; }
 
       btn.disabled = true;
-      btn.innerText = "Sending Code...";
-      setAuthAlert("");
+      btn.innerText = "Sending...";
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+      btn.disabled = false;
+      btn.innerText = "Send Reset Link";
 
-      google.script.run
-        .withSuccessHandler(function(res) {
-          btn.disabled = false;
-          btn.innerText = "Send Reset Code";
-          if (!res) {
-            setAuthAlert("No response from server. Please check your Apps Script deployment.", true);
-            return;
-          }
-          setAuthAlert(res.message, !res.success);
-          if (res.success) {
-            document.getElementById("resetConfirmFields").style.display = "block";
-            document.getElementById("resetOtpInput").focus();
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Send Reset Code";
-          setAuthAlert("Error: " + (err && err.message ? err.message : err), true);
-        })
-        .requestPasswordReset(email);
+      if (error) setAuthAlert(error.message, true);
+      else setAuthAlert("Password reset link sent to " + email + ".", false);
     }
 
-    function handleConfirmPasswordReset() {
-      const email = document.getElementById("resetEmailInput").value.trim().toLowerCase();
-      const otp = document.getElementById("resetOtpInput").value.trim();
-      const newPwd = document.getElementById("resetNewPwdInput").value;
-      const btn = document.getElementById("confirmResetBtn");
-
-      if (!otp || otp.length !== 6 || newPwd.length < 6) {
-        setAuthAlert("Enter the 6-digit code and a new password of at least 6 characters.", true);
-        return;
-      }
-
-      if (typeof google === "undefined" || !google.script || !google.script.run || typeof google.script.run.confirmPasswordReset !== "function") {
-        setAuthAlert("Backend out of sync: Ensure Code.gs is updated and published as a New Version under Deploy > Manage deployments.", true);
-        return;
-      }
-
-      btn.disabled = true;
-      btn.innerText = "Updating Password...";
-      setAuthAlert("");
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          btn.disabled = false;
-          btn.innerText = "Update Password";
-          if (res && res.success) {
-            toggleAuthMode('login');
-            setAuthAlert(res.message, false);
-          } else {
-            setAuthAlert((res && res.message) || "Password reset failed.", true);
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Update Password";
-          setAuthAlert("Reset error: " + (err && err.message ? err.message : err), true);
-        })
-        .confirmPasswordReset(email, otp, newPwd);
-    }
-
-    function handleAuthSubmit() {
+    async function handleAuthSubmit() {
       const email = document.getElementById("authEmail").value.trim().toLowerCase();
       const password = document.getElementById("authPassword").value;
       const mode = document.getElementById("authMode").value;
-      const role = document.getElementById("authRole") ? document.getElementById("authRole").value : "Worker";
-      const fullName = document.getElementById("authFullName") ? document.getElementById("authFullName").value.trim() : "";
-      const submitBtn = document.getElementById("authSubmitBtn");
+      const role = document.getElementById("authRole").value;
+      const fullName = document.getElementById("authFullName").value.trim();
+      const btn = document.getElementById("authSubmitBtn");
 
-      if (!email || !password || (mode === 'register' && !fullName)) {
-        setAuthAlert("Please fill in all required credentials.", true);
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.innerText = "Processing...";
-      setAuthAlert("");
-
-      if (mode === 'register') {
-        google.script.run
-          .withSuccessHandler(function(res) {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "Register Account";
-            if (res && res.success) {
-              toggleAuthMode('login');
-              setAuthAlert(res.message, false);
-            } else {
-              setAuthAlert((res && res.message) || "Registration failed.", true);
-            }
-          })
-          .withFailureHandler(function(err) {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "Register Account";
-            setAuthAlert("Registration error: " + (err && err.message ? err.message : err), true);
-          })
-          .registerUser(email, password, role, fullName);
-      } else {
-        google.script.run
-          .withSuccessHandler(function(res) {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "Send Verification Code";
-            if (res && res.success) {
-              pendingMfaEmail = res.email;
-              pendingMfaRole = res.role;
-              pendingHasTotp = Boolean(res.hasTotpSetup);
-
-              document.getElementById("mfaTargetEmail").innerText = res.email;
-              document.getElementById("authTabsHeader").style.display = "none";
-              document.getElementById("authTitle").innerText = "Two-Step Verification";
-              document.getElementById("standardCredsContainer").style.display = "none";
-              document.getElementById("mfaStepContainer").style.display = "block";
-              document.getElementById("emailOtpInput").value = "";
-              document.getElementById("totpCodeInput").value = "";
-              document.getElementById("totpLoginFieldGroup").style.display = pendingHasTotp ? "block" : "none";
-              document.getElementById("emailOtpInput").focus();
-            } else {
-              setAuthAlert((res && res.message) || "Login failed.", true);
-            }
-          })
-          .withFailureHandler(function(err) {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "Send Verification Code";
-            setAuthAlert("Login error: " + (err && err.message ? err.message : err), true);
-          })
-          .loginUser(email, password, role);
-      }
-    }
-
-    function verifyMfaSubmission() {
-      const emailOtp = document.getElementById("emailOtpInput").value.trim();
-      const totpCode = document.getElementById("totpCodeInput").value.trim();
-      const verifyBtn = document.getElementById("mfaVerifyBtn");
-
-      if (!emailOtp || emailOtp.length !== 6) {
-        setAuthAlert("Enter the full 6-digit email verification code.", true);
-        return;
-      }
-      if (pendingHasTotp && (!totpCode || totpCode.length !== 6)) {
-        setAuthAlert("Enter the 6-digit Google Authenticator code.", true);
-        return;
-      }
-
-      verifyBtn.disabled = true;
-      verifyBtn.innerText = "Verifying...";
-      setAuthAlert("");
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          verifyBtn.disabled = false;
-          verifyBtn.innerText = "Confirm & Log In";
-          if (res && res.success) {
-            currentUserEmail = res.email;
-            currentUserName = res.fullName || "";
-            currentSessionToken = res.sessionToken;
-            isApproverUser = res.isApprover;
-            userHasTotp = Boolean(res.hasTotpSetup);
-
-            document.getElementById("authOverlay").style.display = "none";
-            document.getElementById("formEmail").value = currentUserEmail;
-            document.getElementById("formName").value = currentUserName;
-            document.getElementById("formSessionToken").value = currentSessionToken;
-
-            document.getElementById("navAdminTab").style.display = isApproverUser ? "inline-block" : "none";
-            document.getElementById("dashScopeControl").style.display = isApproverUser ? "block" : "none";
-
-            switchTab('dashboardTab');
-            startSessionTimer();
-          } else {
-            setAuthAlert((res && res.message) || "Verification failed.", true);
-          }
-        })
-        .withFailureHandler(function(err) {
-          verifyBtn.disabled = false;
-          verifyBtn.innerText = "Confirm & Log In";
-          setAuthAlert("Verification error: " + (err && err.message ? err.message : err), true);
-        })
-        .verifyLoginMfa(pendingMfaEmail, emailOtp, totpCode, pendingMfaRole);
-    }
-
-    function cancelMfa() {
-      toggleAuthMode('login');
-    }
-
-    function logout() {
-      const em = currentUserEmail;
-      const tok = currentSessionToken;
-      stopSessionTimer();
-      currentUserEmail = "";
-      currentUserName = "";
-      currentSessionToken = "";
-      isApproverUser = false;
-      pendingMfaEmail = "";
-
-      if (em && tok) {
-        google.script.run.logoutUser(em, tok);
-      }
-
-      document.getElementById("authOverlay").style.display = "flex";
-      document.getElementById("authEmail").value = "";
-      document.getElementById("authPassword").value = "";
-      document.getElementById("emailOtpInput").value = "";
-      document.getElementById("totpCodeInput").value = "";
-      toggleAuthMode('login');
-    }
-
-    // ========================================================
-    // GOOGLE AUTHENTICATOR (TOTP) SETUP MODAL
-    // ========================================================
-    function openTotpModal() {
-      if (!currentUserEmail || !currentSessionToken) return;
-      const modal = document.getElementById("totpModal");
-      const alertBox = document.getElementById("totpModalAlert");
-      alertBox.style.display = "none";
-      document.getElementById("totpSetupVerifyInput").value = "";
-      modal.style.display = "flex";
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          document.getElementById("totpQrImg").src = res.qrCodeUrl;
-          document.getElementById("totpSecretText").innerText = res.secret;
-          document.getElementById("disableTotpBtn").style.display = res.alreadyEnabled ? "inline-flex" : "none";
-        })
-        .withFailureHandler(function(err) {
-          handleRpcError(err, function(msg) {
-            alertBox.className = "alert alert-error";
-            alertBox.innerText = msg;
-            alertBox.style.display = "block";
-          });
-        })
-        .setupTotpMfa(currentUserEmail, currentSessionToken);
-    }
-
-    function closeTotpModal() {
-      document.getElementById("totpModal").style.display = "none";
-    }
-
-    function submitTotpVerification() {
-      const code = document.getElementById("totpSetupVerifyInput").value.trim();
-      const btn = document.getElementById("confirmTotpBtn");
-      const alertBox = document.getElementById("totpModalAlert");
-
-      if (!code || code.length !== 6) {
-        alertBox.className = "alert alert-error";
-        alertBox.innerText = "Enter the 6-digit code shown in your Authenticator app.";
-        alertBox.style.display = "block";
+      if (!email || !password || (mode === "register" && !fullName)) {
+        setAuthAlert("Please fill in all required fields.", true);
         return;
       }
 
       btn.disabled = true;
-      btn.innerText = "Verifying...";
+      btn.innerText = "Processing...";
+      setAuthAlert("");
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      if (mode === "register") {
+        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) {
           btn.disabled = false;
-          btn.innerText = "Verify & Enable 2FA";
-          alertBox.className = "alert" + (res.success ? "" : " alert-error");
-          alertBox.innerText = res.message;
-          alertBox.style.display = "block";
-          if (res.success) {
-            userHasTotp = true;
-            document.getElementById("disableTotpBtn").style.display = "inline-flex";
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Verify & Enable 2FA";
-          handleRpcError(err, function(msg) {
-            alertBox.className = "alert alert-error";
-            alertBox.innerText = msg;
-            alertBox.style.display = "block";
-          });
-        })
-        .confirmTotpSetup(currentUserEmail, currentSessionToken, code);
+          btn.innerText = "Register Account";
+          setAuthAlert(error.message, true);
+          return;
+        }
+
+        const status = role === "Senior" ? "Pending_Approval" : "Active";
+        await supabaseClient.from("System_Auth").upsert([{
+          "Email": email,
+          "Full Name": fullName,
+          "Role": role,
+          "Status": status,
+          "Annual Balance": 15,
+          "Sick Balance": 10,
+          "Family Balance": 3,
+          "Created At": new Date().toISOString()
+        }]);
+
+        btn.disabled = false;
+        btn.innerText = "Register Account";
+        toggleAuthMode("login");
+        setAuthAlert(
+          role === "Senior"
+            ? "Account created! Senior privileges require Admin approval."
+            : "Account created! You can now log in.",
+          false
+        );
+      } else {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        btn.innerText = "Log In";
+
+        if (error) {
+          setAuthAlert(error.message, true);
+          return;
+        }
+        await completeLogin(data.user.email);
+      }
     }
 
-    function handleDisableTotp() {
-      if (!confirm("Disable Google Authenticator 2FA? Email verification codes will still be required at login.")) return;
-      google.script.run
-        .withSuccessHandler(function(res) {
-          alert(res.message);
-          if (res.success) {
-            userHasTotp = false;
-            closeTotpModal();
-          }
-        })
-        .withFailureHandler(function(err) { handleRpcError(err, alert); })
-        .disableTotpMfa(currentUserEmail, currentSessionToken);
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      currentUserEmail = "";
+      currentUserName = "";
+      isApproverUser = false;
+      document.getElementById("authOverlay").style.display = "flex";
+      document.getElementById("authPassword").value = "";
+      toggleAuthMode("login");
     }
 
     // ========================================================
-    // NAVIGATION & LIVE WORKING-DAY CALCULATOR
+    // NAVIGATION & WORKING-DAY CALCULATOR (WEEKENDS + SA HOLIDAYS)
     // ========================================================
     function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-links a').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-links a").forEach(el => el.classList.remove("active"));
 
       const targetView = document.getElementById(tabId);
-      const targetNav = document.getElementById('nav-' + tabId);
-      if (targetView) targetView.classList.add('active');
-      if (targetNav) targetNav.classList.add('active');
+      const targetNav = document.getElementById("nav-" + tabId);
+      if (targetView) targetView.classList.add("active");
+      if (targetNav) targetNav.classList.add("active");
 
-      if (tabId === 'dashboardTab') {
-        loadDashboardAnalytics();
-      } else if (tabId === 'myRequestsTab') {
-        loadMyRequests();
-      } else if (tabId === 'adminTab') {
+      if (tabId === "dashboardTab") loadDashboardAnalytics();
+      else if (tabId === "myRequestsTab") loadMyRequests();
+      else if (tabId === "adminTab") {
         loadAdminRequests();
         loadSystemUsers();
       }
@@ -1448,22 +1016,31 @@
       document.getElementById("doc_upload_group").style.display = (type === "Sick Leave") ? "block" : "none";
     }
 
+    function calculateBusinessDays(startStr, endStr) {
+      const s = startStr.split("-").map(Number);
+      const e = endStr.split("-").map(Number);
+      if (s.length !== 3 || e.length !== 3) return 0;
+      const start = new Date(s[0], s[1] - 1, s[2]);
+      const end = new Date(e[0], e[1] - 1, e[2]);
+      if (end < start) return 0;
+
+      let count = 0;
+      const cursor = new Date(start.getTime());
+      while (cursor <= end) {
+        const dow = cursor.getDay();
+        if (dow !== 0 && dow !== 6) count++;
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      return count;
+    }
+
     function updateBusinessDayPreview() {
       const startVal = document.getElementById("start_date").value;
       const endVal = document.getElementById("end_date").value;
       const banner = document.getElementById("businessDayPreview");
 
-      if (!startVal || !endVal) {
-        banner.style.display = "none";
-        return;
-      }
-
-      const sParts = startVal.split("-").map(Number);
-      const eParts = endVal.split("-").map(Number);
-      const start = new Date(sParts[0], sParts[1] - 1, sParts[2]);
-      const end = new Date(eParts[0], eParts[1] - 1, eParts[2]);
-
-      if (end < start) {
+      if (!startVal || !endVal) { banner.style.display = "none"; return; }
+      if (endVal < startVal) {
         banner.style.display = "block";
         banner.style.borderColor = "var(--status-declined)";
         banner.style.color = "#f87171";
@@ -1471,270 +1048,157 @@
         return;
       }
 
-      let weekdays = 0;
-      const cursor = new Date(start.getTime());
-      while (cursor <= end) {
-        const dow = cursor.getDay();
-        if (dow !== 0 && dow !== 6) weekdays++;
-        cursor.setDate(cursor.getDate() + 1);
-      }
-
+      const weekdays = calculateBusinessDays(startVal, endVal);
       banner.style.display = "block";
       banner.style.borderColor = "var(--glow-green)";
       banner.style.color = "var(--glow-green)";
-      banner.innerText = "Estimated Working Days: " + weekdays + " weekday(s) (public holidays excluded automatically upon submission).";
+      banner.innerText = "Working Days: " + weekdays + " weekday(s).";
     }
 
     // ========================================================
-    // FORM SUBMISSION (CLEAN FILE INPUT & SESSION TOKEN)
+    // SUBMIT LEAVE REQUEST + PRIVATE DOCTOR'S NOTE UPLOAD
     // ========================================================
-    function handleSubmit(form) {
+    async function handleSubmit(form) {
       const btn = document.getElementById("submitBtn");
       const alertBox = document.getElementById("alertBox");
-      document.getElementById("formSessionToken").value = currentSessionToken;
-      document.getElementById("formEmail").value = currentUserEmail;
+      const leaveType = document.getElementById("leave_type").value;
+      const startDate = document.getElementById("start_date").value;
+      const endDate = document.getElementById("end_date").value;
+      const reason = document.getElementById("reason").value.trim();
+      const fileInput = document.getElementById("doc_note");
+
+      if (endDate < startDate) {
+        alertBox.style.display = "block";
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = "End Date cannot be earlier than Start Date.";
+        return;
+      }
+
+      const workingDays = calculateBusinessDays(startDate, endDate);
+      if (workingDays <= 0) {
+        alertBox.style.display = "block";
+        alertBox.className = "alert alert-error";
+        alertBox.innerText = "Selected range contains 0 working days.";
+        return;
+      }
 
       btn.disabled = true;
       btn.innerText = "Submitting Application...";
       alertBox.style.display = "none";
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      const requestId = "LR-" + Date.now();
+      let docNotePath = "N/A";
+
+      // Upload doctor's note to private Supabase Storage bucket if selected
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const storagePath = `${currentUserEmail}/${requestId}_${file.name}`;
+        const { error: uploadErr } = await supabaseClient.storage
+          .from("doctor-notes")
+          .upload(storagePath, file);
+
+        if (uploadErr) {
           btn.disabled = false;
           btn.innerText = "Submit Application";
           alertBox.style.display = "block";
-          alertBox.className = "alert" + (res.success ? "" : " alert-error");
-          alertBox.innerText = res.message;
+          alertBox.className = "alert alert-error";
+          alertBox.innerText = "Doctor's note upload failed: " + uploadErr.message;
+          return;
+        }
+        docNotePath = storagePath;
+      }
 
-          if (res.message && res.message.indexOf("SESSION_EXPIRED") !== -1) {
-            logout();
-            return;
-          }
+      const { error } = await supabaseClient.from("Leave_Requests").insert([{
+        "Request ID": requestId,
+        "Timestamp": new Date().toISOString().slice(0, 19).replace("T", " "),
+        "Email": currentUserEmail,
+        "Leave Type": leaveType,
+        "Start Date": startDate,
+        "End Date": endDate,
+        "Reason": reason,
+        "Doctor Note": docNotePath,
+        "Status": "PENDING",
+        "Working Days": workingDays
+      }]);
 
-          if (res.success) {
-            form.reset();
-            const fileInput = document.getElementById("doc_note");
-            if (fileInput) fileInput.value = "";
-            document.getElementById("formEmail").value = currentUserEmail;
-            document.getElementById("formName").value = currentUserName;
-            document.getElementById("formSessionToken").value = currentSessionToken;
-            document.getElementById("businessDayPreview").style.display = "none";
-            toggleDoctorNote();
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Submit Application";
-          handleRpcError(err, function(msg) {
-            alertBox.style.display = "block";
-            alertBox.className = "alert alert-error";
-            alertBox.innerText = "An error occurred: " + msg;
-          });
-        })
-        .processLeaveForm(form);
-    }
-
-    // ========================================================
-    // ADMIN TEAM MANAGEMENT & PASSWORD RESET MODAL
-    // ========================================================
-    function handleAddUser(form) {
-      const btn = document.getElementById("addUserBtn");
-      const alertBox = document.getElementById("addUserAlert");
-      btn.disabled = true;
-      btn.innerText = "Processing...";
-      alertBox.style.display = "none";
-
-      const name = form.newUserFullName.value;
-      const email = form.newUserEmail.value;
-      const role = form.newUserRole.value;
-      const pwd = form.newUserPassword.value;
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          btn.disabled = false;
-          btn.innerText = "Add User / Request Senior Role";
-          alertBox.style.display = "block";
-          alertBox.className = "alert" + (res.success ? "" : " alert-error");
-          alertBox.innerText = res.message;
-          if (res.success) {
-            form.reset();
-            loadSystemUsers();
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Add User / Request Senior Role";
-          handleRpcError(err, function(msg) {
-            alertBox.style.display = "block";
-            alertBox.className = "alert alert-error";
-            alertBox.innerText = "Error: " + msg;
-          });
-        })
-        .addNewSystemUser(currentUserEmail, currentSessionToken, email, name, role, pwd);
-    }
-
-    function loadSystemUsers() {
-      const tbody = document.getElementById("systemUsersBody");
-      if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading users...</td></tr>';
-
-      google.script.run
-        .withSuccessHandler(function(users) {
-          if (!users || users.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No users found.</td></tr>';
-            return;
-          }
-          let html = '';
-          users.forEach(u => {
-            const safeName = escapeHtml(u.fullName);
-            const safeEmail = escapeHtml(u.email);
-            const safeRole = escapeHtml(u.role);
-            const safeStatus = escapeHtml(u.status);
-            const isSelf = u.email === currentUserEmail.toLowerCase();
-
-            let actionsHtml = '';
-            if (isSelf) {
-              actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">(You)</span>';
-            } else {
-              if (u.role === "Worker") {
-                actionsHtml += `<button type="button" class="btn-sm btn-promote" onclick="handlePromoteUser('${safeEmail}')">Promote</button>`;
-              }
-              actionsHtml += `<button type="button" class="btn-sm btn-reset" onclick="handleAdminResetPwd('${safeEmail}')">Reset Pwd</button>`;
-              actionsHtml += `<button type="button" class="btn-sm btn-delete" onclick="handleDeleteUser('${safeEmail}')">Delete</button>`;
-            }
-
-            html += `<tr>
-              <td><strong>${safeName}</strong></td>
-              <td>${safeEmail}</td>
-              <td><span class="badge" style="background:#0e221b; border:1px solid var(--border-color); color:var(--glow-green);">${safeRole} (${safeStatus})</span></td>
-              <td>${u.annualBalance}d / ${u.sickBalance}d / ${u.familyBalance}d</td>
-              <td>${actionsHtml}</td>
-            </tr>`;
-          });
-          tbody.innerHTML = html;
-        })
-        .withFailureHandler(function(err) {
-          handleRpcError(err, function(msg) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--status-declined);">Error: ' + escapeHtml(msg) + '</td></tr>';
-          });
-        })
-        .getSystemUsers(currentUserEmail, currentSessionToken);
-    }
-
-    function handlePromoteUser(targetEmail) {
-      if (!confirm("Request promotion of " + targetEmail + " to Senior / Approver? An approval prompt will be sent to the Super Admin.")) return;
-      google.script.run
-        .withSuccessHandler(function(res) {
-          alert(res.message);
-          if (res.success) loadSystemUsers();
-        })
-        .withFailureHandler(function(err) { handleRpcError(err, alert); })
-        .promoteUserToSenior(currentUserEmail, currentSessionToken, targetEmail);
-    }
-
-    function handleAdminResetPwd(targetEmail) {
-      pendingAdminResetEmail = targetEmail;
-      document.getElementById("adminResetTargetEmail").innerText = targetEmail;
-      document.getElementById("adminResetNewPwd").value = "Omn1@2026";
-      const alertBox = document.getElementById("adminResetAlert");
-      alertBox.style.display = "none";
-      const btn = document.getElementById("adminResetSubmitBtn");
       btn.disabled = false;
-      btn.innerText = "Confirm Password Reset";
-      document.getElementById("adminResetModal").style.display = "flex";
-    }
+      btn.innerText = "Submit Application";
+      alertBox.style.display = "block";
 
-    function closeAdminResetModal() {
-      document.getElementById("adminResetModal").style.display = "none";
-      pendingAdminResetEmail = "";
-    }
-
-    function submitAdminResetPwd() {
-      const newPwd = document.getElementById("adminResetNewPwd").value;
-      const btn = document.getElementById("adminResetSubmitBtn");
-      const alertBox = document.getElementById("adminResetAlert");
-
-      if (!newPwd || newPwd.length < 6) {
+      if (error) {
         alertBox.className = "alert alert-error";
-        alertBox.innerText = "Temporary password must be at least 6 characters.";
-        alertBox.style.display = "block";
+        alertBox.innerText = "Error submitting request: " + error.message;
+      } else {
+        alertBox.className = "alert";
+        alertBox.innerText = `Leave application (${workingDays} working day(s)) submitted!`;
+        form.reset();
+        document.getElementById("formEmail").value = currentUserEmail;
+        document.getElementById("formName").value = currentUserName;
+        document.getElementById("businessDayPreview").style.display = "none";
+        toggleDoctorNote();
+      }
+    }
+
+    async function viewDoctorNote(pathOrUrl) {
+      if (!pathOrUrl || pathOrUrl === "N/A") return;
+      if (pathOrUrl.startsWith("http")) {
+        window.open(pathOrUrl, "_blank");
         return;
       }
-
-      btn.disabled = true;
-      btn.innerText = "Resetting...";
-      alertBox.style.display = "none";
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          btn.disabled = false;
-          btn.innerText = "Confirm Password Reset";
-          alertBox.className = "alert" + (res.success ? "" : " alert-error");
-          alertBox.innerText = res.message;
-          alertBox.style.display = "block";
-          if (res.success) {
-            setTimeout(closeAdminResetModal, 1200);
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = "Confirm Password Reset";
-          handleRpcError(err, function(msg) {
-            alertBox.className = "alert alert-error";
-            alertBox.innerText = msg;
-            alertBox.style.display = "block";
-          });
-        })
-        .adminResetUserPassword(currentUserEmail, currentSessionToken, pendingAdminResetEmail, newPwd);
+      const { data, error } = await supabaseClient.storage
+        .from("doctor-notes")
+        .createSignedUrl(pathOrUrl, 3600);
+      if (error) alert("Could not open document: " + error.message);
+      else window.open(data.signedUrl, "_blank");
     }
 
-    function handleDeleteUser(userEmail) {
-      if (confirm("Are you sure you want to permanently delete user: " + userEmail + "? This will revoke their access completely.")) {
-        google.script.run
-          .withSuccessHandler(function(res) {
-            alert(res.message);
-            if (res.success) loadSystemUsers();
-          })
-          .withFailureHandler(function(err) { handleRpcError(err, alert); })
-          .deleteSystemUser(currentUserEmail, currentSessionToken, userEmail);
+    // ========================================================
+    // DASHBOARD ANALYTICS & TABLES
+    // ========================================================
+    async function loadDashboardAnalytics() {
+      if (!currentUserEmail) return;
+
+      const { data: profile } = await supabaseClient
+        .from("System_Auth")
+        .select("*")
+        .ilike("Email", currentUserEmail)
+        .maybeSingle();
+
+      if (profile) {
+        document.getElementById("balAnnual").innerText = profile["Annual Balance"] ?? 0;
+        document.getElementById("balSick").innerText = profile["Sick Balance"] ?? 0;
+        document.getElementById("balFamily").innerText = profile["Family Balance"] ?? 0;
       }
+
+      const scope = (isApproverUser && document.getElementById("dashScopeSelect"))
+        ? document.getElementById("dashScopeSelect").value
+        : "my";
+
+      let query = supabaseClient
+        .from("Leave_Requests")
+        .select("*")
+        .order("Timestamp", { ascending: false });
+
+      if (scope !== "all") {
+        query = query.ilike("Email", currentUserEmail);
+      }
+
+      const { data, error } = await query;
+      if (!error) renderDiagrams(data || []);
     }
 
-    // ========================================================
-    // ANALYTICS DASHBOARD & TABLES (XSS-ESCAPED)
-    // ========================================================
-    function loadDashboardAnalytics() {
-      if (!currentUserEmail || !currentSessionToken) return;
-      const scopeSelect = document.getElementById("dashScopeSelect");
-      const scope = (isApproverUser && scopeSelect) ? scopeSelect.value : "my";
-
-      google.script.run
-        .withSuccessHandler(function(payload) {
-          if (payload && payload.balances) {
-            document.getElementById("balAnnual").innerText = payload.balances["Annual Leave"] ?? 0;
-            document.getElementById("balSick").innerText = payload.balances["Sick Leave"] ?? 0;
-            document.getElementById("balFamily").innerText = payload.balances["Family Responsibility"] ?? 0;
-          }
-          renderDiagrams(payload ? payload.requests : []);
-        })
-        .withFailureHandler(function(err) { handleRpcError(err); })
-        .getDashboardData(currentUserEmail, currentSessionToken, scope);
-    }
-
-    function renderDiagrams(data) {
-      const requests = Array.isArray(data) ? data : [];
+    function renderDiagrams(requests) {
       const total = requests.length;
-
       let pending = 0, approved = 0, declined = 0;
       const categories = { "Annual Leave": 0, "Sick Leave": 0, "Family Responsibility": 0, "Unpaid Leave": 0 };
 
       requests.forEach(r => {
-        const status = (r.status || "").toUpperCase();
-        if (status === 'APPROVED') approved++;
-        else if (status === 'DECLINED') declined++;
+        const status = String(r["Status"] || "PENDING").toUpperCase();
+        if (status === "APPROVED") approved++;
+        else if (status === "DECLINED") declined++;
         else pending++;
 
-        const type = r.type || "Annual Leave";
+        const type = r["Leave Type"] || "Annual Leave";
         categories[type] = (categories[type] || 0) + 1;
       });
 
@@ -1755,8 +1219,7 @@
       document.getElementById("labelApprovedPct").innerText = `${approved} (${Math.round(pApproved)}%)`;
       document.getElementById("labelDeclinedPct").innerText = `${declined} (${Math.round(pDeclined)}%)`;
 
-      const catList = document.getElementById("categoryMetersContainer");
-      let catHtml = '';
+      let catHtml = "";
       for (const [catName, count] of Object.entries(categories)) {
         const pct = total ? Math.round((count / total) * 100) : 0;
         catHtml += `
@@ -1768,136 +1231,219 @@
             <div class="cat-progress-track">
               <div class="cat-progress-fill" style="width: ${pct}%;"></div>
             </div>
-          </div>
-        `;
+          </div>`;
       }
-      catList.innerHTML = catHtml;
+      document.getElementById("categoryMetersContainer").innerHTML = catHtml;
 
-      const recentContainer = document.getElementById("recentFeedContainer");
       const recentItems = requests.slice(0, 5);
+      const recentContainer = document.getElementById("recentFeedContainer");
       if (recentItems.length === 0) {
         recentContainer.innerHTML = '<div style="color:var(--text-muted); font-size:12px; text-align:center; padding:12px;">No activity logged yet.</div>';
       } else {
-        let feedHtml = '';
-        recentItems.forEach(item => {
-          const safeStatus = escapeHtml(item.status);
-          feedHtml += `
+        recentContainer.innerHTML = recentItems.map(item => {
+          const safeStatus = escapeHtml(String(item["Status"] || "PENDING").toUpperCase());
+          return `
             <div class="recent-list-item">
               <div>
-                <strong style="color:#ffffff;">${escapeHtml(item.type)}</strong>
-                <div style="color:var(--text-muted); font-size:11px;">${escapeHtml(item.startDate)} &rarr; ${escapeHtml(item.endDate)} (${item.days || 0}d)</div>
+                <strong style="color:#ffffff;">${escapeHtml(item["Leave Type"])}</strong>
+                <div style="color:var(--text-muted); font-size:11px;">${escapeHtml(item["Start Date"])} &rarr; ${escapeHtml(item["End Date"])} (${item["Working Days"] || 0}d)</div>
               </div>
               <span class="badge badge-${safeStatus}">${safeStatus}</span>
-            </div>
-          `;
-        });
-        recentContainer.innerHTML = feedHtml;
+            </div>`;
+        }).join("");
       }
     }
 
-    function loadMyRequests() {
+    async function loadMyRequests() {
       const tbody = document.getElementById("myRequestsBody");
-      if (!tbody || !currentUserEmail) return;
-
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Loading your requests...</td></tr>';
 
-      google.script.run
-        .withSuccessHandler(function(data) {
-          if (!data || !Array.isArray(data) || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No leave requests found for ' + escapeHtml(currentUserEmail) + '.</td></tr>';
-            return;
-          }
-          let html = '';
-          data.forEach(function(req) {
-            const hasDoc = req.docNote && req.docNote !== 'N/A' && req.docNote.indexOf('http') === 0;
-            const docLink = hasDoc ? `<a href="${escapeHtml(req.docNote)}" target="_blank" style="color:var(--glow-green); font-weight:600;">View Note</a>` : '<span style="color:var(--text-muted);">N/A</span>';
-            const safeStatus = escapeHtml(req.status || 'PENDING');
+      const { data, error } = await supabaseClient
+        .from("Leave_Requests")
+        .select("*")
+        .ilike("Email", currentUserEmail)
+        .order("Timestamp", { ascending: false });
 
-            html += `<tr>
-              <td><strong>${escapeHtml(req.id || '-')}</strong></td>
-              <td>${escapeHtml(req.type || '-')}</td>
-              <td>${escapeHtml(req.startDate || '')} &rarr; ${escapeHtml(req.endDate || '')}</td>
-              <td>${req.days || 0}d</td>
-              <td>${escapeHtml(req.reason || '-')}</td>
-              <td>${docLink}</td>
-              <td><span class="badge badge-${safeStatus}">${safeStatus}</span></td>
-            </tr>`;
-          });
-          tbody.innerHTML = html;
-        })
-        .withFailureHandler(function(err) {
-          handleRpcError(err, function(msg) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--status-declined);">Error: ' + escapeHtml(msg) + '</td></tr>';
-          });
-        })
-        .getEmployeeRequests(currentUserEmail, currentSessionToken);
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--status-declined);">Error: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No leave requests found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(req => {
+        const docVal = req["Doctor Note"] || "N/A";
+        const docLink = docVal !== "N/A"
+          ? `<a href="javascript:void(0)" onclick="viewDoctorNote('${escapeHtml(docVal)}')" style="color:var(--glow-green); font-weight:600;">View Note</a>`
+          : '<span style="color:var(--text-muted);">N/A</span>';
+        const safeStatus = escapeHtml(String(req["Status"] || "PENDING").toUpperCase());
+
+        return `<tr>
+          <td><strong>${escapeHtml(req["Request ID"])}</strong></td>
+          <td>${escapeHtml(req["Leave Type"])}</td>
+          <td>${escapeHtml(req["Start Date"])} &rarr; ${escapeHtml(req["End Date"])}</td>
+          <td>${req["Working Days"] || 0}d</td>
+          <td>${escapeHtml(req["Reason"])}</td>
+          <td>${docLink}</td>
+          <td><span class="badge badge-${safeStatus}">${safeStatus}</span></td>
+        </tr>`;
+      }).join("");
     }
 
-    function loadAdminRequests() {
-      const tbody = document.getElementById("adminRequestsBody");
-      if (!tbody || !currentUserEmail) return;
+    // ========================================================
+    // ADMIN PANEL (USERS & LEAVE APPROVALS)
+    // ========================================================
+    async function loadSystemUsers() {
+      const tbody = document.getElementById("systemUsersBody");
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading users...</td></tr>';
 
+      const { data, error } = await supabaseClient.from("System_Auth").select("*");
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--status-declined);">Error: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No users found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map(u => {
+        const email = String(u["Email"] || "").toLowerCase();
+        const isSelf = email === currentUserEmail;
+        let actionsHtml = isSelf ? '<span style="color:var(--text-muted); font-size:11px;">(You)</span>' : "";
+        if (!isSelf) {
+          if (u["Role"] === "Worker" || u["Status"] === "Pending_Approval") {
+            actionsHtml += `<button type="button" class="btn-sm btn-promote" onclick="handlePromoteUser('${escapeHtml(email)}')">Approve Senior</button>`;
+          }
+          actionsHtml += `<button type="button" class="btn-sm btn-delete" onclick="handleDeleteUser('${escapeHtml(email)}')">Delete</button>`;
+        }
+
+        return `<tr>
+          <td><strong>${escapeHtml(u["Full Name"])}</strong></td>
+          <td>${escapeHtml(email)}</td>
+          <td><span class="badge" style="background:#0e221b; border:1px solid var(--border-color); color:var(--glow-green);">${escapeHtml(u["Role"])} (${escapeHtml(u["Status"])})</span></td>
+          <td>${u["Annual Balance"] ?? 0}d / ${u["Sick Balance"] ?? 0}d / ${u["Family Balance"] ?? 0}d</td>
+          <td>${actionsHtml}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function handlePromoteUser(targetEmail) {
+      if (!confirm("Approve " + targetEmail + " as an active Senior / Approver?")) return;
+      const { error } = await supabaseClient
+        .from("System_Auth")
+        .update({ "Role": "Senior", "Status": "Active" })
+        .ilike("Email", targetEmail);
+
+      if (error) alert("Error: " + error.message);
+      else loadSystemUsers();
+    }
+
+    async function handleDeleteUser(targetEmail) {
+      if (!confirm("Delete " + targetEmail + " from System_Auth?")) return;
+      const { error } = await supabaseClient
+        .from("System_Auth")
+        .delete()
+        .ilike("Email", targetEmail);
+
+      if (error) alert("Error: " + error.message);
+      else loadSystemUsers();
+    }
+
+    async function loadAdminRequests() {
+      const tbody = document.getElementById("adminRequestsBody");
       tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Loading all employee requests...</td></tr>';
 
-      google.script.run
-        .withSuccessHandler(function(data) {
-          if (!data || !Array.isArray(data) || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No leave applications found.</td></tr>';
-            return;
+      const { data, error } = await supabaseClient
+        .from("Leave_Requests")
+        .select("*")
+        .order("Timestamp", { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--status-declined);">Error: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No leave applications found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map(req => {
+        const reqEmail = String(req["Email"] || "").toLowerCase();
+        const status = String(req["Status"] || "PENDING").toUpperCase();
+        const reqId = escapeHtml(req["Request ID"]);
+        const docVal = req["Doctor Note"] || "N/A";
+        const docLink = docVal !== "N/A"
+          ? `<a href="javascript:void(0)" onclick="viewDoctorNote('${escapeHtml(docVal)}')" style="color:var(--glow-green); font-weight:600;">View</a>`
+          : '<span style="color:var(--text-muted);">N/A</span>';
+
+        let actions = '<span style="color:var(--text-muted);">-</span>';
+        if (status === "PENDING") {
+          if (reqEmail === currentUserEmail) {
+            actions = `<span class="badge badge-self">Self-Request (Awaiting Peer)</span>`;
+          } else {
+            actions = `
+              <button type="button" class="btn-sm btn-approve" onclick="adminAction('${reqId}', 'APPROVED', '${escapeHtml(reqEmail)}', '${escapeHtml(req["Leave Type"])}', ${Number(req["Working Days"] || 0)})">Approve</button>
+              <button type="button" class="btn-sm btn-decline" onclick="adminAction('${reqId}', 'DECLINED', '${escapeHtml(reqEmail)}', '${escapeHtml(req["Leave Type"])}', ${Number(req["Working Days"] || 0)})">Decline</button>
+            `;
           }
-          let html = '';
-          const currentEmailClean = String(currentUserEmail || "").trim().toLowerCase();
+        }
 
-          data.forEach(function(req) {
-            const reqEmail = String(req.email || "").trim().toLowerCase();
-            const hasDoc = req.docNote && req.docNote !== 'N/A' && req.docNote.indexOf('http') === 0;
-            const docLink = hasDoc ? `<a href="${escapeHtml(req.docNote)}" target="_blank" style="color:var(--glow-green); font-weight:600;">View</a>` : '<span style="color:var(--text-muted);">N/A</span>';
-            const safeStatus = escapeHtml(req.status || 'PENDING');
-            const safeId = escapeHtml(req.id || '-');
-
-            let actions = '<span style="color:var(--text-muted);">-</span>';
-            if (req.status === 'PENDING') {
-              if (reqEmail === currentEmailClean) {
-                actions = `<span class="badge badge-self">Self-Request (Awaiting Peer)</span>`;
-              } else {
-                actions = `
-                  <button type="button" class="btn-sm btn-approve" onclick="adminAction('${safeId}', 'APPROVED')">Approve</button>
-                  <button type="button" class="btn-sm btn-decline" onclick="adminAction('${safeId}', 'DECLINED')">Decline</button>
-                `;
-              }
-            }
-
-            html += `<tr>
-              <td><strong>${safeId}</strong></td>
-              <td>${escapeHtml(req.email || '-')}</td>
-              <td>${escapeHtml(req.type || '-')}</td>
-              <td>${escapeHtml(req.startDate || '')} &rarr; ${escapeHtml(req.endDate || '')}</td>
-              <td>${req.days || 0}d</td>
-              <td>${docLink}</td>
-              <td><span class="badge badge-${safeStatus}">${safeStatus}</span></td>
-              <td>${actions}</td>
-            </tr>`;
-          });
-          tbody.innerHTML = html;
-        })
-        .withFailureHandler(function(err) {
-          handleRpcError(err, function(msg) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--status-declined);">Error: ' + escapeHtml(msg) + '</td></tr>';
-          });
-        })
-        .getAllRequests(currentUserEmail, currentSessionToken);
+        return `<tr>
+          <td><strong>${reqId}</strong></td>
+          <td>${escapeHtml(reqEmail)}</td>
+          <td>${escapeHtml(req["Leave Type"])}</td>
+          <td>${escapeHtml(req["Start Date"])} &rarr; ${escapeHtml(req["End Date"])}</td>
+          <td>${req["Working Days"] || 0}d</td>
+          <td>${docLink}</td>
+          <td><span class="badge badge-${escapeHtml(status)}">${escapeHtml(status)}</span></td>
+          <td>${actions}</td>
+        </tr>`;
+      }).join("");
     }
 
-    function adminAction(reqId, status) {
-      if (confirm(`Are you sure you want to mark ${reqId} as ${status}?`)) {
-        google.script.run
-          .withSuccessHandler(function(res) {
-            alert(res.message);
-            loadAdminRequests();
-          })
-          .withFailureHandler(function(err) { handleRpcError(err, alert); })
-          .updateRequestStatus(reqId, status, currentUserEmail, currentSessionToken);
+    async function adminAction(reqId, newStatus, empEmail, leaveType, days) {
+      if (!confirm(`Mark ${reqId} as ${newStatus}?`)) return;
+
+      const { error } = await supabaseClient
+        .from("Leave_Requests")
+        .update({ "Status": newStatus })
+        .eq("Request ID", reqId);
+
+      if (error) {
+        alert("Update failed: " + error.message);
+        return;
       }
+
+      // Deduct balance from System_Auth when approved
+      if (newStatus === "APPROVED") {
+        const colMap = {
+          "Annual Leave": "Annual Balance",
+          "Sick Leave": "Sick Balance",
+          "Family Responsibility": "Family Balance"
+        };
+        const col = colMap[leaveType];
+        if (col) {
+          const { data: user } = await supabaseClient
+            .from("System_Auth")
+            .select(col)
+            .ilike("Email", empEmail)
+            .maybeSingle();
+
+          if (user) {
+            const newBal = Math.max(0, Number(user[col] || 0) - days);
+            await supabaseClient
+              .from("System_Auth")
+              .update({ [col]: newBal })
+              .ilike("Email", empEmail);
+          }
+        }
+      }
+
+      loadAdminRequests();
+      loadSystemUsers();
     }
   </script>
 </body>
